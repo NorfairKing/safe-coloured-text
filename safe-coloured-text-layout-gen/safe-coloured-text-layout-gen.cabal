@@ -20,6 +20,7 @@ extra-source-files:
     test_resources/bicolour-background.dat
     test_resources/custom-column-separator.dat
     test_resources/list.dat
+    test_resources/multi-line-cells-bicolour-background.dat
     test_resources/table-with-rows-of-unequal-length.dat
     test_resources/two-columns.dat
 

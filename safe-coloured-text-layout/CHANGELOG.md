@@ -1,5 +1,13 @@
 # Changelog for safe-coloured-text-layout
 
+## [0.2.1.0] - 2026-11-29
+
+### Changed
+
+* A table cell that contains a newline spans multiple lines, and its row is
+  as tall as its tallest cell.
+  Such a cell used to break the alignment of the table.
+
 ## [0.2.0.2] - 2026-07-24
 
 ### Changed

@@ -1,7 +1,9 @@
 {-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TupleSections #-}
 
 module Text.Colour.Layout
   ( layoutAsTable,
@@ -43,6 +45,9 @@ table cs =
 -- | Table with separator and background settings
 data Table = Table
   { -- | A list of rows. They must be of the same total length.
+    --
+    -- A cell that contains a newline spans multiple lines, and its row is as
+    -- tall as its tallest cell.
     tableCells :: [[[Chunk]]],
     tableColumnSeparator :: Chunk,
     tableBackground :: Maybe TableBackground
@@ -68,8 +73,17 @@ renderTable = unlinesChunks . renderTableLines
 
 renderTableLines :: Table -> [[Chunk]]
 renderTableLines Table {..} =
-  let asColumns :: [[[Chunk]]]
-      asColumns = transpose (padRows [] tableCells)
+  let -- Each line of a row, along with the index of that row, so that every
+      -- line of a row gets the background of that row.
+      rowLines :: [(Int, [[Chunk]])]
+      rowLines =
+        concat $
+          iterateLikeInPython
+            (\i row -> map (i,) (splitRowIntoLines row))
+            (padRows [] tableCells)
+
+      asColumns :: [[[Chunk]]]
+      asColumns = transpose (map snd rowLines)
 
       addLengthsToColumn :: [[Chunk]] -> [(Int, [Chunk])]
       addLengthsToColumn = map (\c -> (cellWidth c, c))
@@ -98,7 +112,38 @@ renderTableLines Table {..} =
             map (withBg i) cs1
               ++ [withBg i tableColumnSeparator]
               ++ go (cs2 : rest)
-   in iterateLikeInPython renderRow paddedRows
+   in zipWith renderRow (map fst rowLines) paddedRows
+
+-- | Split a row into lines, as many as its tallest cell has.
+--
+-- A cell that has fewer lines than that is empty on the lines below it.
+splitRowIntoLines :: [[Chunk]] -> [[[Chunk]]]
+splitRowIntoLines row =
+  let cellLines :: [[[Chunk]]]
+      cellLines = map splitCellIntoLines row
+      height :: Int
+      height = maximum (1 : map length cellLines)
+   in case row of
+        [] -> [[]]
+        _ -> transpose (map (\ls -> take height (ls ++ repeat [])) cellLines)
+
+-- | Split a cell into lines, at the newlines in its chunks.
+--
+-- Every part of a chunk keeps the style of that chunk.
+splitCellIntoLines :: [Chunk] -> [[Chunk]]
+splitCellIntoLines =
+  let -- Nothing stands for a newline.
+      pieces :: Chunk -> [Maybe Chunk]
+      pieces c =
+        intersperse Nothing $
+          map (\t -> Just c {chunkText = t}) (T.splitOn "\n" (chunkText c))
+      addPiece :: Maybe Chunk -> [[Chunk]] -> [[Chunk]]
+      addPiece = \case
+        Nothing -> ([] :)
+        Just c -> \case
+          [] -> [[c]]
+          (l : ls) -> (c : l) : ls
+   in foldr addPiece [[]] . concatMap pieces
 
 iterateLikeInPython :: (Int -> a -> b) -> [a] -> [b]
 iterateLikeInPython f = zipWith f [0 ..]

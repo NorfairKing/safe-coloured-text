@@ -60,6 +60,38 @@ spec = do
                   }
             )
         )
+    it "lays out a cell that contains a newline over multiple lines" $
+      renderChunksText
+        WithoutColours
+        ( layoutAsTable
+            [ [["a"], ["b\nbb"], ["c"]],
+              [["dd"], ["e"], ["f"]]
+            ]
+        )
+        `shouldBe` T.unlines
+          [ "a  b  c",
+            "   bb  ",
+            "dd e  f"
+          ]
+    it "keeps the style of a chunk on every line that it spans" $
+      renderChunksText With24BitColours (layoutAsTable [[[fore red "a\nb"]]])
+        `shouldBe` renderChunksText With24BitColours (unlinesChunks [[fore red "a"], [fore red "b"]])
+    it "outputs this table with multi-line cells and a bicoloured background the same as before" $ do
+      pureGoldenTextFile
+        (gf "multi-line-cells-bicolour-background.dat")
+        ( renderChunksText
+            With24BitColours
+            ( renderTable $
+                ( table
+                    [ [["one"], ["single line"]],
+                      [["two"], ["first line\n", fore red "second line\nthird line"]],
+                      [["three"], ["single line"]]
+                    ]
+                )
+                  { tableBackground = Just (Bicolour (Just black) (Just brightBlack))
+                  }
+            )
+        )
     it "outputs this table with a background colour the same as before" $ do
       pureGoldenTextFile
         (gf "background.dat")
