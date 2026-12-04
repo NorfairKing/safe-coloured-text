@@ -5,7 +5,8 @@
     extra-trusted-public-keys = "safe-coloured-text.cachix.org-1:BriaRVzOr8kxni3hMCw/BRhKx85SkltChBw6PVdt884=";
   };
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs?ref=nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs?ref=nixos-26.11";
+    nixpkgs-26_05.url = "github:NixOS/nixpkgs?ref=nixos-26.05";
     nixpkgs-25_11.url = "github:NixOS/nixpkgs?ref=nixos-25.11";
     pre-commit-hooks.url = "github:cachix/pre-commit-hooks.nix";
     autodocodec.url = "github:NorfairKing/autodocodec";
@@ -23,6 +24,7 @@
   outputs =
     { self
     , nixpkgs
+    , nixpkgs-26_05
     , nixpkgs-25_11
     , pre-commit-hooks
     , autodocodec
@@ -56,6 +58,7 @@
           backwardCompatibilityCheckFor = nixpkgs: (haskellPackagesFor nixpkgs).safeColouredTextRelease;
           allNixpkgs = {
             inherit
+              nixpkgs-26_05
               nixpkgs-25_11;
           };
           backwardCompatibilityChecks = pkgs.lib.mapAttrs (_: nixpkgs: backwardCompatibilityCheckFor nixpkgs) allNixpkgs;
